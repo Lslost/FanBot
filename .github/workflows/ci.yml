@@ -123,7 +123,7 @@ jobs:
           import nonebot
 
           index = json.loads(Path("plugin_index.json").read_text(encoding="utf-8"))
-          expected = set(index["plugins"]) | {"greeting", "plugin_manager"}
+          expected = set(index["plugins"]) | {"greeting", "plugin_manager", "milky_bridge"}
           loaded = {plugin.id_ for plugin in nonebot.get_loaded_plugins()}
           missing = sorted(expected - loaded)
           if missing:

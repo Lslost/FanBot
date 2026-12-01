@@ -1,13 +1,13 @@
 # FanBot
 
-基于 [NoneBot2](https://nonebot.dev) 的 QQ 机器人，支持 OneBot v11 和 Milky 两种适配器，Python 3.10 及以上都能跑。
+基于 [NoneBot2](https://nonebot.dev) 的 QQ 机器人，FanBot 使用 OneBot v11 适配器，Milky 协议端通过进程内插件接入。
 
 ## 功能
 
 | 插件 | 说明 |
 | --- | --- |
 | OneBot v11 适配器 | 连接 QQ 协议端（NapCat / Lagrange / go-cqhttp 等） |
-| Milky 适配器 | 通过正向 WebSocket 或 Webhook 连接 Milky 协议端 |
+| milky_bridge | 将 Milky 事件和 API 转换为 OneBot v11 |
 | parser | 解析 B 站 / 抖音 / 微博 / 小红书 / 推特 等链接，直接发原视频、图片和文案 |
 | llmchat | 大模型聊天，支持私聊、群聊触发、随机插话、MCP 工具调用 |
 | maimaidx | 舞萌 DX 查分、绑定、猜歌、别名推送等 |
@@ -19,7 +19,7 @@
 ## 环境要求
 
 - Python 3.10 ~ 3.14
-- 一个 OneBot v11 或 Milky 协议端
+- 一个 OneBot v11 协议端，或一个支持 Milky 1.3 的协议端
 - Linux 上跑 maimaidx 图片渲染需要 Chromium 及其系统依赖
 - 中文字体（plugin_manager 画中文用，缺省会自动找 Noto Sans CJK / 思源黑体 / 文泉驿）
 
@@ -28,8 +28,8 @@
 ### 1. 拉代码、装依赖
 
 ```bash
-git clone <repo-url> fanbot
-cd fanbot
+git clone https://github.com/Lslost/FanBot.git
+cd FanBot
 
 python3 -m venv .venv
 source .venv/bin/activate
@@ -71,36 +71,26 @@ echo "ENVIRONMENT=prod" > .env
 
 ### 4. 连协议端
 
-项目同时安装了 OneBot v11 和 Milky 适配器，两者的连接配置都写在 `.env`。
-
-通过 `python main.py` 启动时，会优先注册 OneBot v11；只有未安装 OneBot 适配器时才回退到 Milky。通过 `nb run` 启动时会读取 `pyproject.toml` 的 `[tool.nonebot.adapters]`，目前那里声明了两个适配器。
+`python main.py` 和 `nb run` 均使用 OneBot v11 适配器。FanBot 默认监听 `127.0.0.1:3939`，可用 `HOST` / `PORT` 配置。
 
 #### OneBot v11
 
-- **反向 WS**：协议端连到 `ws://<机器人IP>:<PORT>/onebot/v11/ws`，对得上 `ONEBOT_V11_ACCESS_TOKEN`
-- **正向 WS**：机器人主动连协议端时配 `ONEBOT_WS_URLS=["ws://127.0.0.1:3001"]`
+- **反向 WS**由协议端连接 `ws://<机器人IP>:<PORT>/onebot/v11/ws`。如果配置了令牌，协议端需与 FanBot 的 `ONEBOT_V11_ACCESS_TOKEN` 一致。
+- **正向 WS**由机器人主动连接协议端，在 FanBot 中设置 `ONEBOT_V11_WS_URLS=["ws://127.0.0.1:3001"]`。
 
 #### Milky
 
-**正向 WebSocket**：机器人主动连接 Milky 协议端，在 `.env` 中配置：
+在 FanBot 使用的环境文件里设置 `MILKY_CLIENTS`。现有配置可直接沿用。
 
 ```dotenv
 MILKY_CLIENTS='[{"host":"127.0.0.1","port":8080,"access_token":"xxx","secure":false}]'
 ```
 
-- `host` / `port`：Milky 协议端监听的地址和端口
-- `access_token`：可选，和协议端保持一致
-- `secure`：可选，`true` 时使用 HTTPS / WSS
+`milky_bridge` 随 FanBot 加载，使用支持 WebSocket 客户端的 NoneBot 驱动连接 Milky 的 `/event`。默认驱动配置已包含 `~websockets`。`secure=true` 时走 HTTPS / WSS。列表可配置多个不同的 QQ 账号。
 
-**Webhook**：Milky 协议端通过 HTTP 主动推送事件，在 `.env` 中配置：
+Milky 事件会进入 OneBot v11 的事件解析和消息处理流程。该账号发出的 OneBot API 调用会转为 Milky HTTP 请求。如果配置保存在 `.env.prod`，可用 `ENVIRONMENT=prod python main.py` 启动。如果此前已启动独立转换进程，切换时先停掉该进程，避免同一 QQ 账号重复接入。
 
-```dotenv
-MILKY_WEBHOOK='{"host":"127.0.0.1","port":8080,"access_token":"xxx","secure":false}'
-```
-
-协议端需要把事件推送到机器人的 `http://<机器人IP>:<PORT>/milky/`。配置了 `access_token` 时，协议端要用 `Authorization: Bearer <token>` 请求；`MILKY_WEBHOOK` 中的 `host` / `port` 是机器人调用协议端 HTTP API 的地址。
-
-`HOST` / `PORT` 在 `.env` 里改，默认 `127.0.0.1:3939`。
+事件和 API 映射复用了 `molanp/milky2onebot`。parser 发送本地音视频或文件时，Milky 协议端需要能读取相同路径。分机部署且不能共享路径时，可使用 `parser_use_base64=True`。[上游 API 覆盖清单](https://github.com/molanp/milky2onebot/blob/360819f1dbaafa437a28bd90e70b45f52f75f9ab/docs/api-coverage.md)
 
 ## 启动方法
 
@@ -139,8 +129,8 @@ After=network.target
 [Service]
 Type=simple
 User=<你的用户>
-WorkingDirectory=/path/to/fanbot
-ExecStart=/path/to/fanbot/.venv/bin/python main.py
+WorkingDirectory=/path/to/FanBot
+ExecStart=/path/to/FanBot/.venv/bin/python main.py
 Restart=always
 RestartSec=5
 
@@ -160,7 +150,8 @@ sudo journalctl -u fanbot -f
 main.py            启动入口（python main.py）
 pyproject.toml     项目元信息 + [tool.nonebot] 配置（nb run 用）
 plugin_index.json  main.py 读的插件清单
-src/plugins/       本地插件：greeting、plugin_manager
+src/adapters/      OneBot v11 适配器的进程内 API 路由
+src/plugins/       本地插件：greeting、plugin_manager、milky_bridge
 src/utils/         本地工具：退出进程、插件安装 / 卸载
 data/              localstore 数据目录（数据库 / 缓存），LOCALSTORE_USE_CWD=true 时生成在项目根目录
 .env.example       配置模板，复制成 .env.prod 后修改

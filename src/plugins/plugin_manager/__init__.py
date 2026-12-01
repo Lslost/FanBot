@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from nonebot import on_command
-from nonebot.adapters import Event, Message
+from nonebot.adapters import Message
 from nonebot.matcher import Matcher
 from nonebot.params import CommandArg
 from nonebot.permission import SUPERUSER
@@ -112,7 +112,7 @@ async def _resolve_plugin(
 
 
 @list_matcher.handle()
-async def _handle_list(event: Event, matcher: Matcher, args: Message = CommandArg()) -> None:
+async def _handle_list(matcher: Matcher, args: Message = CommandArg()) -> None:
     raw = args.extract_plain_text().strip()
     plugins = collect_plugins()
 
@@ -125,20 +125,19 @@ async def _handle_list(event: Event, matcher: Matcher, args: Message = CommandAr
 
     await finish_with_image(
         matcher,
-        event,
         render_plugin_list(plugins, page=page),
         render_plugin_text(plugins, page=page),
     )
 
 
 @info_matcher.handle()
-async def _handle_info(event: Event, matcher: Matcher, args: Message = CommandArg()) -> None:
+async def _handle_info(matcher: Matcher, args: Message = CommandArg()) -> None:
     keyword = args.extract_plain_text().strip()
     plugins = collect_plugins()
 
     if not keyword:
         await finish_with_image(
-            matcher, event, render_plugin_list(plugins), render_plugin_text(plugins)
+            matcher, render_plugin_list(plugins), render_plugin_text(plugins)
         )
         return
 
@@ -148,7 +147,6 @@ async def _handle_info(event: Event, matcher: Matcher, args: Message = CommandAr
 
     await finish_with_image(
         matcher,
-        event,
         render_plugin_detail(info),
         render_plugin_detail_text(info),
     )
