@@ -11,10 +11,11 @@
 | parser | 解析 B 站 / 抖音 / 微博 / 小红书 / 推特 等链接，直接发原视频、图片和文案 |
 | llmchat | 大模型聊天，支持私聊、群聊触发、随机插话、MCP 工具调用 |
 | maimaidx | 舞萌 DX 查分、绑定、猜歌、别名推送等 |
+| [maimai_sync](src/plugins/maimai_sync/README.md) | 私聊用国服二维码字符串或已验证的好友码，将个人成绩同步至水鱼 |
 | memes | 表情包生成 |
 | apscheduler | 定时任务 |
 | greeting | 本地插件：群友早安 / 晚安打卡、名次与睡眠时长 |
-| plugin_manager | 本地插件：在聊天里查看 / 安装 / 卸载插件 |
+| plugin_manager | 本地插件：在聊天里查看插件列表、加载状态和详情 |
 
 ## 环境要求
 
@@ -102,7 +103,7 @@ Milky 事件会进入 OneBot v11 的事件解析和消息处理流程。该账�
 python main.py
 ```
 
-入口是 `main.py`：初始化 NoneBot 并注册协议适配器，再按 `plugin_index.json` 的清单加载插件。`plugin_manager` 的 `/插件安装`、`/插件卸载` 会把新插件的模块名同步进这个清单，所以用这个入口时，装完插件重启就能生效。
+入口 `main.py` 初始化 NoneBot 并注册协议适配器，再按 `plugin_index.json` 的清单加载插件。
 
 ### nb run
 
@@ -151,8 +152,8 @@ main.py            启动入口（python main.py）
 pyproject.toml     项目元信息 + [tool.nonebot] 配置（nb run 用）
 plugin_index.json  main.py 读的插件清单
 src/adapters/      OneBot v11 适配器的进程内 API 路由
-src/plugins/       本地插件：greeting、plugin_manager、milky_bridge
-src/utils/         本地工具：退出进程、插件安装 / 卸载
+src/plugins/       本地插件：greeting、plugin_manager、milky_bridge、maimai_sync
+src/utils/         本地工具：项目路径和进程管理
 data/              localstore 数据目录（数据库 / 缓存），LOCALSTORE_USE_CWD=true 时生成在项目根目录
 .env.example       配置模板，复制成 .env.prod 后修改
 ```

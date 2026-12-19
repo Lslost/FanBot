@@ -89,6 +89,9 @@ jobs:
       - name: 检查依赖一致性
         run: python -m pip check
 
+      - name: 运行离线测试
+        run: python -m unittest discover -s tests -v
+
       - name: 加载应用与全部插件
         env:
           DRIVER: ~fastapi+~httpx+~websockets+~aiohttp
@@ -123,7 +126,7 @@ jobs:
           import nonebot
 
           index = json.loads(Path("plugin_index.json").read_text(encoding="utf-8"))
-          expected = set(index["plugins"]) | {"greeting", "plugin_manager", "milky_bridge"}
+          expected = set(index["plugins"]) | {"greeting", "plugin_manager", "milky_bridge", "maimai_sync"}
           loaded = {plugin.id_ for plugin in nonebot.get_loaded_plugins()}
           missing = sorted(expected - loaded)
           if missing:
